@@ -9,6 +9,7 @@ ProtoWriter frame(
   String fn = '',
   int offset = 0,
   String buildId = '',
+  int mapOffset = 0,
 }) {
   final w = ProtoWriter()
       .varint(1, relPc)
@@ -17,6 +18,7 @@ ProtoWriter frame(
   if (fn.isNotEmpty) w.string(4, fn);
   if (offset != 0) w.varint(5, offset);
   w.string(6, file);
+  if (mapOffset != 0) w.varint(7, mapOffset);
   if (buildId.isNotEmpty) w.string(8, buildId);
   return w;
 }
@@ -190,6 +192,51 @@ void main() {
       expect(
         t.crashingThread!.backtrace.single.format(),
         startsWith('pc ff00000000001234  libx.so'),
+      );
+    });
+
+    test('prints the offset of a library mapped from inside an APK', () {
+      const apk = '/data/app/~~x==/com.example-y==/base.apk';
+      final bytes = ProtoWriter()
+          .varint(6, 7)
+          .message(
+            16,
+            ProtoWriter()
+                .varint(1, 7)
+                .message(
+                  2,
+                  thread(7, 'main', [
+                    frame(
+                      0x1abc,
+                      '$apk!libflutter.so',
+                      fn: 'Crash',
+                      offset: 12,
+                      buildId: 'abc123',
+                      mapOffset: 0x6e32000,
+                    ),
+                    frame(0x10, apk, mapOffset: 0x4000),
+                  ]),
+                ),
+          )
+          .toBytes();
+
+      final frames = NativeTombstone.parse(bytes).crashingThread!.backtrace;
+
+      expect(frames.first.fileMapOffset, 0x6e32000);
+      expect(
+        frames.first.format(),
+        'pc 0000000000001abc  $apk!libflutter.so (offset 0x6e32000) '
+        '(Crash+12) (BuildId: abc123)',
+      );
+      expect(frames.last.format(), 'pc 0000000000000010  $apk (offset 0x4000)');
+    });
+
+    test('toText starts with the banner ndk-stack looks for', () {
+      final text = NativeTombstone.parse(abortTombstone().toBytes()).toText();
+
+      expect(
+        text.split('\n').first,
+        '*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***',
       );
     });
 

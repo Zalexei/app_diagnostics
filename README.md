@@ -147,7 +147,9 @@ launch after the death. The system keeps no stack trace for Java crashes
 `NativeTombstone` decodes the build, process, signal, abort message, causes
 and the backtrace of every thread
 ([tombstone.proto](https://android.googlesource.com/platform/system/core/+/refs/heads/main/debuggerd/proto/tombstone.proto)).
-Frames carry `relPc` and `buildId`, ready for `ndk-stack` or `llvm-symbolizer`.
+Save `toText()` to a file and symbolize it with
+`ndk-stack -sym <dir with unstripped .so files> -dump <file>`, or pass the
+`relPc` of a frame to `llvm-symbolizer` with the library of the same `buildId`.
 
 #### Leave a note for the next launch
 

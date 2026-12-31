@@ -121,6 +121,9 @@ class TombstoneFrame {
   /// The frame as debuggerd prints it, without the `#NN` prefix.
   String format() {
     final out = StringBuffer('pc ${hex64(relPc)}  $fileName');
+    if (fileMapOffset != 0) {
+      out.write(' (offset 0x${fileMapOffset.toRadixString(16)})');
+    }
     if (functionName.isNotEmpty) {
       out.write(' ($functionName');
       if (functionOffset != 0) out.write('+$functionOffset');
@@ -304,9 +307,11 @@ class NativeTombstone {
   /// The thread that received the fatal signal.
   TombstoneThread? get crashingThread => threads[tid];
 
-  /// A text report in the familiar logcat/debuggerd layout.
+  /// A text report in the familiar logcat/debuggerd layout, with the backtrace
+  /// of the crashing thread. Saved to a file, it can be symbolized with
+  /// `ndk-stack -sym <dir with unstripped .so files> -dump <file>`.
   String toText() {
-    final out = StringBuffer();
+    final out = StringBuffer()..writeln(_banner);
     if (buildFingerprint.isNotEmpty) {
       out.writeln("Build fingerprint: '$buildFingerprint'");
     }
@@ -353,6 +358,11 @@ class NativeTombstone {
     return out.toString();
   }
 }
+
+/// The first line of every debuggerd report; `ndk-stack` ignores everything
+/// before it.
+const _banner =
+    '*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***';
 
 /// Formats an unsigned 64-bit value as 16 hex digits.
 String hex64(int value) =>

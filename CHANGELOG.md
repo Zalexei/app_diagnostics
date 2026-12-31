@@ -1,3 +1,13 @@
+## 0.1.3
+
+* **Fixed:** `ndk-stack` found no crash in the text of
+  `NativeTombstone.toText()`, because the text lacked the `*** *** ***` line
+  that starts a debuggerd report. The report now begins with it.
+* **Fixed:** `TombstoneFrame.format()` and `toText()` left out
+  `(offset 0x...)` for libraries mapped straight from the APK. Without the
+  offset `ndk-stack` cannot tell which library a `base.apk` frame belongs to.
+* README: how to symbolize a tombstone.
+
 ## 0.1.2
 
 * Every public class, enum value, field, constructor and method now has API
